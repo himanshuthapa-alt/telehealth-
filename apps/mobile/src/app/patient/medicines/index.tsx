@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { OrderCard } from '@/features/orders/OrderCard';
 import { useCatalogMedicines, useOrders } from '@/features/orders/order-queries';
+import { PHARMACY_ENABLED } from '@/lib/features';
 import { PrescriptionCard } from '@/features/prescriptions/PrescriptionCard';
 import { usePrescriptions } from '@/features/prescriptions/prescription-queries';
 import { ICONS } from '@/features/shell/icons';
@@ -19,12 +20,14 @@ import {
   spacing,
 } from '@/ui';
 
-const SEGMENTS = [
+const ALL_SEGMENTS = [
   { value: 'prescriptions', label: 'Prescriptions' },
   { value: 'catalog', label: 'Catalog' },
   { value: 'orders', label: 'Orders' },
 ] as const;
-type Segment = (typeof SEGMENTS)[number]['value'];
+type Segment = (typeof ALL_SEGMENTS)[number]['value'];
+// Pharmacy off: only the prescriptions list.
+const SEGMENTS = PHARMACY_ENABLED ? ALL_SEGMENTS : ALL_SEGMENTS.slice(0, 1);
 
 export default function Medicines() {
   const [segment, setSegment] = useState<Segment>('prescriptions');
@@ -42,7 +45,7 @@ export default function Medicines() {
 
   return (
     <Screen>
-      <SegmentedControl segments={SEGMENTS} value={segment} onChange={setSegment} />
+      {SEGMENTS.length > 1 && <SegmentedControl segments={SEGMENTS} value={segment} onChange={setSegment} />}
 
       {segment === 'prescriptions' && (
         <QueryState

@@ -4,7 +4,8 @@ import { PrescriptionView } from '@/features/prescriptions/PrescriptionView';
 import { usePrescription } from '@/features/prescriptions/prescription-queries';
 import { ICONS } from '@/features/shell/icons';
 import { VoiceOrderModal } from '@/features/voice/VoiceOrderModal';
-import { Button, QueryState, Screen, Skeleton } from '@/ui';
+import { PHARMACY_ENABLED } from '@/lib/features';
+import { Banner, Button, QueryState, Screen, Skeleton } from '@/ui';
 
 export default function PatientPrescription() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,7 +17,10 @@ export default function PatientPrescription() {
         {(p) => (
           <>
             <PrescriptionView prescription={p} />
-            {p.status === 'ISSUED' && (
+            {p.status === 'ISSUED' && !PHARMACY_ENABLED && (
+              <Banner tone="info" message="Show this prescription at any chemist to buy your medicines." />
+            )}
+            {p.status === 'ISSUED' && PHARMACY_ENABLED && (
               <>
                 <Button
                   label="Order by voice (yes / no)"

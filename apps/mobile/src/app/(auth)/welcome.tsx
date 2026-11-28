@@ -10,7 +10,7 @@ import { AppText, Button, Icon, Screen, TextField, colors, radius, spacing } fro
 const STEPS = [
   { icon: ICONS.doctor, text: 'Choose a doctor who speaks your language' },
   { icon: ICONS.video, text: 'Talk to them by video from home' },
-  { icon: ICONS.medicines, text: 'Get your medicines delivered' },
+  { icon: ICONS.medicines, text: 'Get a digital prescription' },
 ];
 
 export default function Welcome() {

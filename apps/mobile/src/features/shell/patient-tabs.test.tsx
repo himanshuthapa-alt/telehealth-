@@ -119,16 +119,11 @@ describe('patient tabs', () => {
     expect(await screen.findByText('No past bookings.')).toBeOnTheScreen();
   });
 
-  it('Medicines: each segment has an empty state', async () => {
+  it('Prescriptions tab: pharmacy is off, so only prescriptions (no catalog or orders)', async () => {
     await renderScreen(<Medicines />);
     expect(screen.getByText('No prescriptions yet.')).toBeOnTheScreen();
-    for (const [tab, text] of [
-      ['Catalog', 'No medicines found.'],
-      ['Orders', 'No medicine orders yet.'],
-    ] as const) {
-      await userEvent.press(screen.getByRole('tab', { name: tab }));
-      expect(await screen.findByText(text)).toBeOnTheScreen();
-    }
+    expect(screen.queryByRole('tab', { name: 'Catalog' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Orders' })).toBeNull();
   });
 
   it('Profile: shows details, with "Not added" for empty optional fields', async () => {

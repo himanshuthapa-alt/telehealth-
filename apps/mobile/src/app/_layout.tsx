@@ -4,6 +4,7 @@ import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { session, useSession } from '@/lib/api';
+import { PHARMACY_ENABLED } from '@/lib/features';
 import { loadStoredApiBaseUrl } from '@/lib/config';
 import { connectQueryClient, persistOptions, queryClient } from '@/lib/query';
 import { AppText, Button, Screen, colors } from '@/ui';
@@ -44,7 +45,7 @@ export default function RootLayout() {
         <Stack.Protected guard={role === 'DOCTOR'}>
           <Stack.Screen name="doctor" />
         </Stack.Protected>
-        <Stack.Protected guard={role === 'PHARMACY_ADMIN'}>
+        <Stack.Protected guard={role === 'PHARMACY_ADMIN' && PHARMACY_ENABLED}>
           <Stack.Screen name="pharmacy" />
         </Stack.Protected>
         <Stack.Protected guard={role === 'ADMIN'}>

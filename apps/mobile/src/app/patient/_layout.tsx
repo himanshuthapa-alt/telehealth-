@@ -3,6 +3,7 @@ import { ICONS } from '@/features/shell/icons';
 import { tabIcon } from '@/features/shell/TabIcon';
 import { tabScreenOptions } from '@/features/shell/tab-options';
 import { VoiceNavOverlay } from '@/features/voice/VoiceNavOverlay';
+import { PHARMACY_ENABLED } from '@/lib/features';
 
 export default function Layout() {
   return (
@@ -17,7 +18,10 @@ export default function Layout() {
         />
         <Tabs.Screen
           name="medicines"
-          options={{ title: 'Medicines', tabBarIcon: tabIcon(ICONS.medicines) }}
+          options={{
+            title: PHARMACY_ENABLED ? 'Medicines' : 'Prescriptions',
+            tabBarIcon: tabIcon(ICONS.medicines),
+          }}
         />
         <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon(ICONS.profile) }} />
       </Tabs>

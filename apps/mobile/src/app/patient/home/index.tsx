@@ -29,13 +29,13 @@ import {
 const TRUST: { icon: IconName; text: string }[] = [
   { icon: ICONS.verified, text: 'Verified doctors' },
   { icon: ICONS.lock, text: 'Private & secure' },
-  { icon: ICONS.medicines, text: 'Medicines delivered' },
+  { icon: ICONS.medicines, text: 'Digital prescriptions' },
 ];
 
 const STEPS = [
   { icon: ICONS.doctor, title: 'Choose a doctor', body: 'By your problem and your language.' },
   { icon: ICONS.video, title: 'Talk from home', body: 'Video call; chat works on a weak network.' },
-  { icon: ICONS.medicines, title: 'Get medicines', body: 'Order from the prescription, track it.' },
+  { icon: ICONS.medicines, title: 'Get your prescription', body: 'Signed by the doctor, in the app.' },
 ];
 
 /**
@@ -58,8 +58,8 @@ export default function Home() {
     { icon: ICONS.video, title: 'Video consult', body: 'Talk to a doctor', onPress: () => findDoctor() },
     {
       icon: ICONS.medicines,
-      title: 'Medicines',
-      body: 'Order & track',
+      title: 'Prescriptions',
+      body: 'From your doctor',
       onPress: () => router.navigate('/patient/medicines'),
     },
     {
