@@ -74,7 +74,7 @@ Each item has an acceptance test. **P0 = needed for the demo. P1 = should do. P2
 | P1-2 | Low-network pass (Phase 10): Android emulator 3G profile + airplane-mode toggles                    | No screen hangs; every write shows retry; chat outbox survives reconnect  |
 | P1-3 | Accessibility pass: TalkBack walk of the main journey, 1.3× font, 48 dp targets                     | Checklist in TESTING.md ticked                                            |
 | P1-4 | ✅ Done. Web icons (BUG-04): a web fallback for `expo-symbols` (Material icons font)                | Icons visible in Chrome                                                   |
-| P1-5 | Doctor "Prescriptions issued" list screen                                                           | Lists the doctor's prescriptions, opens detail                            |
+| P1-5 | ✅ Done. Doctor "Prescriptions issued" tab                                                          | Lists the doctor's prescriptions, opens detail                            |
 
 ### P2 — nice to have (do not start before P0/P1 are done)
 

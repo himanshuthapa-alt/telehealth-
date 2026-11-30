@@ -19,16 +19,20 @@ export function prescriptionState(p: Prescription, now = new Date()) {
 export function PrescriptionCard({
   prescription: p,
   onPress,
+  viewer = 'PATIENT',
 }: {
   prescription: Prescription;
   onPress: () => void;
+  /** A doctor's list names the patient; a patient's list names the doctor. */
+  viewer?: 'PATIENT' | 'DOCTOR';
 }) {
+  const who = viewer === 'DOCTOR' ? `for ${p.patient.name}` : `from ${p.doctor.name}`;
   const state = prescriptionState(p);
   const names = p.items.map((i) => i.medicineName).join(', ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Prescription from ${p.doctor.name}. ${p.items.length} medicines: ${names}. ${state.label}`}
+      accessibilityLabel={`Prescription ${who}. ${p.items.length} medicines: ${names}. ${state.label}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.primarySoft }]}
     >
@@ -36,7 +40,7 @@ export function PrescriptionCard({
         <Icon name={ICONS.medicines} size={30} color="primary" />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="label">{p.doctor.name}</AppText>
+        <AppText variant="label">{viewer === 'DOCTOR' ? p.patient.name : p.doctor.name}</AppText>
         <AppText color="textMuted">
           {p.issuedAt ? formatDay(istDate(p.issuedAt)) : 'Not sent yet'} ·{' '}
           {p.items.length === 1 ? '1 medicine' : `${p.items.length} medicines`}

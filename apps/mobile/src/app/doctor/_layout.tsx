@@ -26,6 +26,13 @@ export default function Layout() {
           }}
         />
         <Tabs.Screen
+          name="prescriptions"
+          options={{
+            title: 'Prescriptions',
+            tabBarIcon: tabIcon({ ios: 'pills', android: 'medication' }),
+          }}
+        />
+        <Tabs.Screen
           name="profile"
           options={{
             title: 'Profile',

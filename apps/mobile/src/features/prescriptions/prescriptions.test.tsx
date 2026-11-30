@@ -2,9 +2,11 @@ import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { MedicineSummary, Prescription } from '@telecare/shared';
+import DoctorPrescriptions from '@/app/doctor/prescriptions';
 import PatientPrescription from '@/app/patient/medicines/prescription/[id]';
 import PrescriptionScreen from '@/app/prescription/[consultationId]';
 import { Chat } from '@/features/consultation/Chat';
+import { router } from 'expo-router';
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -211,5 +213,31 @@ describe('prescription card in the chat', () => {
     expect(screen.getByText('2 medicines')).toBeOnTheScreen();
     await userEvent.press(screen.getByRole('button', { name: 'Open the prescription' }));
     expect(onOpen).toHaveBeenCalledWith('rx1');
+  });
+});
+
+describe('doctor prescriptions issued', () => {
+  it('lists each prescription by patient, drafts included, and opens its consultation', async () => {
+    const draft: Prescription = {
+      ...base,
+      id: 'rx2',
+      consultationId: 'c2',
+      status: 'DRAFT',
+      issuedAt: null,
+      validUntil: null,
+    };
+    mockGet.mockResolvedValue([base, draft]);
+    await renderScreen(<DoctorPrescriptions />);
+    expect(
+      await screen.findByLabelText(/Prescription for Asha Devi\. 2 medicines.*Valid until/),
+    ).toBeTruthy();
+    expect(screen.getByText('Draft (not sent yet)')).toBeTruthy();
+    expect(screen.queryByText('Dr. Meera Iyer')).toBeNull();
+    expect(mockGet).toHaveBeenCalledWith('/v1/prescriptions');
+    await userEvent.press(screen.getByLabelText(/Draft/));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/prescription/[consultationId]',
+      params: { consultationId: 'c2' },
+    });
   });
 });
