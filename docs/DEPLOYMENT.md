@@ -14,7 +14,7 @@ through `EXPO_PUBLIC_API_URL` at build time **or** the in-app "Server settings" 
 
 1. Push the branch to GitHub. In Render: **New → Blueprint** → pick the repo. It reads `render.yaml`.
 2. Set `DATABASE_URL` to the Neon string. `JWT_SECRET` is generated for you.
-3. Deploy. Render runs `npm run db:migrate`, then starts the API. Open `https://<name>.onrender.com/health`:
+3. Deploy. Render runs `npm run db:migrate` as part of the start command (the free plan has no pre-deploy step), then starts the API. Open `https://<name>.onrender.com/health`:
    `{"status":"ok", … "database":"up"}`.
 
 Free Render services sleep after ~15 minutes idle; the first request then takes ~30 s.

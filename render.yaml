@@ -8,8 +8,8 @@ services:
     region: singapore
     # Only the API and shared packages: skips installing the mobile app's React Native toolchain.
     buildCommand: npm ci -w @telecare/api -w @telecare/shared --include-workspace-root
-    preDeployCommand: npm run db:migrate
-    startCommand: npm start -w @telecare/api
+    # Free plan has no preDeployCommand: migrate on start (already-applied migrations are skipped).
+    startCommand: npm run db:migrate && npm start -w @telecare/api
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
