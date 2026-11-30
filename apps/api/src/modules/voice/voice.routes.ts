@@ -20,6 +20,25 @@ const intentOf = (text: string) => {
   return isVoiceIntent(intent) ? intent : ({ kind: 'unknown' } as const);
 };
 
+/** Short answers ("yes", "haan") and clear keyword hits don't need the model. */
+const MODEL_MIN_WORDS = 4;
+const MODEL_TIMEOUT_MS = 5000;
+
+/**
+ * Keywords first: an emergency always wins instantly, and clear navigation stays
+ * instant. Problems and anything unclear go to Sarvam's model, which understands
+ * free-form speech; if it is slow or fails, the keyword answer stands.
+ */
+async function smartIntent(english: string, sarvam: Sarvam) {
+  const keyword = intentOf(english);
+  const needsModel = keyword.kind === 'unknown' || keyword.kind === 'find_doctor';
+  if (keyword.kind === 'emergency' || !needsModel || !sarvam.classify) return keyword;
+  if (english.trim().split(/\s+/).length < MODEL_MIN_WORDS) return keyword;
+  const timeout = new Promise<null>((r) => setTimeout(() => r(null), MODEL_TIMEOUT_MS).unref());
+  const fromModel = await Promise.race([sarvam.classify(english).catch(() => null), timeout]);
+  return fromModel ?? keyword;
+}
+
 /**
  * Interprets a spoken phrase into a typed intent from the fixed vocabulary.
  * It only interprets — it never books, orders or cancels; the app performs
@@ -63,7 +82,7 @@ export function voiceRoutes(guards: AuthGuards, sarvam: Sarvam | null): Router {
       res.json({
         transcript: heard.english,
         languageCode: heard.languageCode,
-        intent: heard.english ? intentOf(heard.english) : { kind: 'unknown' },
+        intent: heard.english ? await smartIntent(heard.english, sarvam) : { kind: 'unknown' },
       });
     },
   );
