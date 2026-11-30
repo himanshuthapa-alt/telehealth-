@@ -35,6 +35,10 @@ const EnvSchema = z
     TTS_BASE_URL: z.url().default('http://localhost:4123'),
     /** Sarvam AI key (dashboard.sarvam.ai): voice in 23 Indian languages. Empty = on-device English/Hindi only. */
     SARVAM_API_KEY: z.string().optional(),
+    /** Optional: OpenAI as the voice "brain" (understanding). Unset = Sarvam's own model. */
+    OPENAI_API_KEY: z.string().optional(),
+    /** The OpenAI chat model to use, e.g. a small "mini" model from platform.openai.com/docs/models. */
+    OPENAI_MODEL: z.string().optional(),
     /** TURN relay for P2P video on networks that block direct calls. Comma-separated turn:/turns: URLs. */
     TURN_URLS: z.string().optional(),
     TURN_USERNAME: z.string().optional(),
@@ -47,6 +51,10 @@ const EnvSchema = z
   .refine((c) => c.VIDEO_PROVIDER !== 'hms' || (c.HMS_ACCESS_KEY && c.HMS_APP_SECRET && c.HMS_TEMPLATE_ID), {
     message: 'VIDEO_PROVIDER=hms needs HMS_ACCESS_KEY, HMS_APP_SECRET and HMS_TEMPLATE_ID',
     path: ['VIDEO_PROVIDER'],
+  })
+  .refine((c) => !c.OPENAI_API_KEY || c.OPENAI_MODEL, {
+    message: 'OPENAI_API_KEY needs OPENAI_MODEL (the chat model name)',
+    path: ['OPENAI_MODEL'],
   })
   .refine((c) => c.VIDEO_PROVIDER !== 'daily' || c.DAILY_API_KEY, {
     message: 'VIDEO_PROVIDER=daily needs DAILY_API_KEY',

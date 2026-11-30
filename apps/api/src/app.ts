@@ -204,7 +204,7 @@ export function createApp(deps: AppDeps) {
   });
   app.use(orderRoutes(orderService, guards));
   app.use(speechRoutes(deps.ttsBaseUrl, deps.sarvam ?? null));
-  app.use(voiceRoutes(guards, deps.sarvam ?? null));
+  app.use(voiceRoutes(guards, deps.sarvam ?? null, deps.logger));
 
   app.use(notFoundHandler);
   app.use(errorHandler(deps.logger));

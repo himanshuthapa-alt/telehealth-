@@ -1,4 +1,5 @@
 import { createP2pVideoProvider } from './modules/consultations/p2p';
+import { createOpenAiClassifier } from './modules/voice/openai-brain';
 import { createSarvam } from './modules/voice/sarvam';
 import { createApp, type SweepConsultations } from './app';
 import {
@@ -66,7 +67,16 @@ const app = createApp({
             ? createFakeVideoProvider()
             : null,
   ttsBaseUrl: config.TTS_BASE_URL,
-  sarvam: config.SARVAM_API_KEY ? createSarvam({ apiKey: config.SARVAM_API_KEY }) : null,
+  sarvam: config.SARVAM_API_KEY
+    ? {
+        ...createSarvam({ apiKey: config.SARVAM_API_KEY }),
+        // OpenAI as the brain when configured; Sarvam still listens and speaks.
+        ...(config.OPENAI_API_KEY &&
+          config.OPENAI_MODEL && {
+            classify: createOpenAiClassifier({ apiKey: config.OPENAI_API_KEY, model: config.OPENAI_MODEL }),
+          }),
+      }
+    : null,
   doctorProvider: config.DOCTOR_PROVIDER,
   fulfillmentProvider: config.FULFILLMENT_PROVIDER,
   corsOrigins: config.CORS_ORIGINS,

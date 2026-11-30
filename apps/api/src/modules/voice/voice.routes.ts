@@ -5,6 +5,7 @@ import { getActor, type AuthGuards } from '../../platform/http/auth';
 import { AppError } from '../../platform/http/errors';
 import { createRateLimiter } from '../../platform/http/rate-limit';
 import { parseBody } from '../../platform/http/validate';
+import type { Logger } from '../../platform/logger';
 import type { Sarvam } from './sarvam';
 
 const IntentRequest = z.strictObject({
@@ -29,13 +30,20 @@ const MODEL_TIMEOUT_MS = 5000;
  * instant. Problems and anything unclear go to Sarvam's model, which understands
  * free-form speech; if it is slow or fails, the keyword answer stands.
  */
-async function smartIntent(english: string, sarvam: Sarvam) {
+async function smartIntent(english: string, sarvam: Sarvam, logger?: Logger) {
   const keyword = intentOf(english);
   const needsModel = keyword.kind === 'unknown' || keyword.kind === 'find_doctor';
   if (keyword.kind === 'emergency' || !needsModel || !sarvam.classify) return keyword;
   if (english.trim().split(/\s+/).length < MODEL_MIN_WORDS) return keyword;
   const timeout = new Promise<null>((r) => setTimeout(() => r(null), MODEL_TIMEOUT_MS).unref());
-  const fromModel = await Promise.race([sarvam.classify(english).catch(() => null), timeout]);
+  // Never log what was said (health data); only that the model failed and why.
+  const ask = sarvam.classify(english).catch((e: unknown) => {
+    logger?.warn('voice model failed, using keywords', {
+      reason: e instanceof Error ? e.message : 'unknown',
+    });
+    return null;
+  });
+  const fromModel = await Promise.race([ask, timeout]);
   return fromModel ?? keyword;
 }
 
@@ -51,7 +59,7 @@ async function smartIntent(english: string, sarvam: Sarvam) {
  *
  * Privacy: transcripts and audio are never logged or stored.
  */
-export function voiceRoutes(guards: AuthGuards, sarvam: Sarvam | null): Router {
+export function voiceRoutes(guards: AuthGuards, sarvam: Sarvam | null, logger?: Logger): Router {
   const router = Router();
   const perUser = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
 
@@ -82,7 +90,7 @@ export function voiceRoutes(guards: AuthGuards, sarvam: Sarvam | null): Router {
       res.json({
         transcript: heard.english,
         languageCode: heard.languageCode,
-        intent: heard.english ? await smartIntent(heard.english, sarvam) : { kind: 'unknown' },
+        intent: heard.english ? await smartIntent(heard.english, sarvam, logger) : { kind: 'unknown' },
       });
     },
   );

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AuthSession } from '@telecare/shared';
+import { createOpenAiClassifier } from '../src/modules/voice/openai-brain';
 import { createSarvam, type Sarvam } from '../src/modules/voice/sarvam';
 import { listen, randomPhone, testApp } from './helpers';
 
@@ -197,5 +198,41 @@ describe('voice routes: keywords first, then the model', () => {
       throw new Error('402');
     });
     expect(intent).toMatchObject({ kind: 'find_doctor' });
+  });
+});
+
+describe('OpenAI as the brain', () => {
+  it('sends the same prompt with a Bearer key and only model + messages; checks the vocabulary', async () => {
+    let sent: { url: string; init: RequestInit } | undefined;
+    const classify = createOpenAiClassifier({
+      apiKey: 'sk-test',
+      model: 'some-mini-model',
+      fetch: ((url: string, init: RequestInit) => {
+        sent = { url, init };
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { content: '{"kind":"find_doctor","specialization":"Dermatology"}' } }],
+            }),
+          ),
+        );
+      }) as typeof fetch,
+    });
+    expect(await classify('itchy red patches on my hands')).toEqual({
+      kind: 'find_doctor',
+      specialization: 'Dermatology',
+    });
+    expect(sent!.url).toBe('https://api.openai.com/v1/chat/completions');
+    expect((sent!.init.headers as Record<string, string>).authorization).toBe('Bearer sk-test');
+    expect(Object.keys(JSON.parse(sent!.init.body as string))).toEqual(['model', 'messages']);
+  });
+
+  it('a bad key or model is an error (so the route falls back to keywords and logs why)', async () => {
+    const classify = createOpenAiClassifier({
+      apiKey: 'bad',
+      model: 'm',
+      fetch: (() => Promise.resolve(new Response('{}', { status: 401 }))) as typeof fetch,
+    });
+    await expect(classify('x')).rejects.toThrow('401');
   });
 });

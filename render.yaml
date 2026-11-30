@@ -34,6 +34,10 @@ services:
         sync: false
       - key: SARVAM_API_KEY
         sync: false # Indian-language voice; optional
+      - key: OPENAI_API_KEY
+        sync: false # optional: OpenAI as the voice brain (Sarvam still listens/speaks)
+      - key: OPENAI_MODEL
+        sync: false # e.g. a small 'mini' chat model; required with OPENAI_API_KEY
       - key: TURN_URLS
         sync: false # TURN relay for video on mobile networks, e.g. from metered.ca (free)
       - key: TURN_USERNAME

@@ -46,7 +46,7 @@ export interface Sarvam {
 }
 
 const CHAT_MODEL = 'sarvam-105b';
-const CLASSIFY_PROMPT = `You route patients of a telemedicine app. Read what the patient said and reply with ONLY one JSON object, no other text.
+export const CLASSIFY_PROMPT = `You route patients of a telemedicine app. Read what the patient said and reply with ONLY one JSON object, no other text.
 Allowed kinds: ${VOICE_INTENT_KINDS.join(', ')}.
 - A health problem or wanting a doctor: {"kind":"find_doctor","specialization":S} where S is one of: ${SPECIALIZATIONS.join(', ')}. Children's problems: Pediatrics. Pregnancy, periods: Gynecology. Skin, hair: Dermatology. Bones, joints, back: Orthopedics. Ear, nose, throat: ENT. Heart, blood pressure: Cardiology. Stress, sleep, mood: Psychiatry. Otherwise or unsure: General Physician.
 - Danger signs (chest pain, can't breathe, unconscious, heavy bleeding, stroke signs, self-harm): {"kind":"emergency"}.
@@ -55,7 +55,7 @@ Allowed kinds: ${VOICE_INTENT_KINDS.join(', ')}.
 Never give medical advice.`;
 
 /** Accepts only intents from our vocabulary, with a real specialization. */
-function toIntent(raw: string): VoiceIntent | null {
+export function toIntent(raw: string): VoiceIntent | null {
   const json = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
   let v: { kind?: unknown; specialization?: unknown };
   try {
