@@ -117,7 +117,11 @@ describe('AI receptionist', () => {
         const found = lastTool(msgs) as { id: string; earliest_free: { start_at: string } }[];
         expect(found.map((d) => d.id)).toContain(doctorId);
         earliest = found.find((d) => d.id === doctorId)!.earliest_free.start_at;
-        return use('offer_appointment', { doctor_id: doctorId, start_at: earliest });
+        return use('offer_appointment', {
+          doctor_id: doctorId,
+          start_at: earliest,
+          say: 'डॉ. ईयर आज सुबह 9 बजे खाली हैं। बुक कर दूँ?',
+        });
       },
       () => say('डॉ. ईयर आज सुबह 9 बजे खाली हैं। बुक कर दूँ?'),
     ]);
@@ -130,6 +134,7 @@ describe('AI receptionist', () => {
     expect(body.reply).toContain('बुक');
     expect(body.action).toMatchObject({ kind: 'offer', startAt: earliest, doctor: { id: doctorId } });
     expect(earliest).toBe('2030-01-07T03:30:00.000Z'); // 09:00 IST, the first free slot
+    expect(model.calls()).toBe(2); // search, then offer-with-words: no third round
     // The model is told the language and the rules.
     expect(model.seen[0]![0]!.content).toContain('Reply in Hindi');
     expect(model.seen[0]![0]!.content).toContain('Never diagnose');

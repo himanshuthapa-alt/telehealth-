@@ -78,6 +78,8 @@ const fn = (name: string, description: string, properties: object, required: str
 });
 const specialization = { type: 'string', enum: SPECIALIZATIONS };
 const language = { type: 'string', enum: LANGUAGES };
+/** Action tools carry the spoken reply, so the turn ends without another model round (~2 s saved). */
+const say = { type: 'string', description: 'What you say to the patient now, following the reply rules' };
 
 export const TOOLS = [
   fn(
@@ -97,27 +99,34 @@ export const TOOLS = [
   ),
   fn(
     'offer_appointment',
-    'Show the patient one doctor and time as a card they can book. Use a doctor_id and start_at you got from the other tools.',
-    { doctor_id: { type: 'string' }, start_at: { type: 'string', description: 'ISO time from the tools' } },
-    ['doctor_id', 'start_at'],
+    'Show the patient one doctor and time as a card they can book, and ask if they want it. Use a doctor_id and start_at you got from the other tools.',
+    {
+      doctor_id: { type: 'string' },
+      start_at: { type: 'string', description: 'ISO time from the tools' },
+      say,
+    },
+    ['doctor_id', 'start_at', 'say'],
   ),
   fn(
     'book_appointment',
     'Book ONLY after the patient clearly agreed to the exact doctor and time you offered.',
-    { doctor_id: { type: 'string' }, start_at: { type: 'string' } },
-    ['doctor_id', 'start_at'],
+    { doctor_id: { type: 'string' }, start_at: { type: 'string' }, say },
+    ['doctor_id', 'start_at', 'say'],
   ),
-  fn('show_doctor_list', 'Open the list of doctors in the app, optionally filtered.', {
-    specialization,
-    language,
-  }),
+  fn(
+    'show_doctor_list',
+    'Open the list of doctors in the app, optionally filtered.',
+    { specialization, language, say },
+    ['say'],
+  ),
   fn(
     'open_screen',
     "Open the patient's bookings, prescriptions or home screen.",
     {
       screen: { type: 'string', enum: ['appointments', 'prescriptions', 'home'] },
+      say,
     },
-    ['screen'],
+    ['screen', 'say'],
   ),
 ];
 
@@ -239,6 +248,7 @@ export function createVoiceAssistant({ chat, directory, freeTimes, now }: Assist
           const reply = (msg.content ?? '').trim();
           return { reply: reply || '…', replyLanguage: lang, action };
         }
+        let spoken = '';
         for (const call of msg.tool_calls) {
           let args: Record<string, unknown> = {};
           try {
@@ -250,9 +260,14 @@ export function createVoiceAssistant({ chat, directory, freeTimes, now }: Assist
             result: 'Tool failed, try again.',
           }));
           // ponytail: the last action wins if the model calls several in one turn
-          if ('action' in out && out.action) action = out.action;
+          if ('action' in out && out.action) {
+            action = out.action;
+            if (typeof args.say === 'string' && args.say.trim()) spoken = args.say.trim();
+          }
           messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(out.result) });
         }
+        // An action that came with its words ends the turn now: no extra model round.
+        if (spoken) return { reply: spoken, replyLanguage: lang, action };
       }
       return {
         reply: 'Sorry, let me show you the doctors.',
