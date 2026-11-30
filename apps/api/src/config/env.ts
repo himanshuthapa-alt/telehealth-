@@ -35,6 +35,10 @@ const EnvSchema = z
     TTS_BASE_URL: z.url().default('http://localhost:4123'),
     /** Sarvam AI key (dashboard.sarvam.ai): voice in 23 Indian languages. Empty = on-device English/Hindi only. */
     SARVAM_API_KEY: z.string().optional(),
+    /** TURN relay for P2P video on networks that block direct calls. Comma-separated turn:/turns: URLs. */
+    TURN_URLS: z.string().optional(),
+    TURN_USERNAME: z.string().optional(),
+    TURN_CREDENTIAL: z.string().optional(),
     /** local = Postgres doctor directory; practo = external partner (stub until credentials exist). */
     DOCTOR_PROVIDER: z.enum(DOCTOR_SOURCES).default('local'),
     /** local = in-house pharmacy queue; partner = external delivery partner (stub until credentials exist). */

@@ -38,6 +38,16 @@ const app = createApp({
   pingDatabase: database.ping,
   db: database.db,
   jwtSecret: config.JWT_SECRET,
+  turn:
+    config.TURN_URLS && config.TURN_USERNAME && config.TURN_CREDENTIAL
+      ? {
+          urls: config.TURN_URLS.split(',')
+            .map((u) => u.trim())
+            .filter(Boolean),
+          username: config.TURN_USERNAME,
+          credential: config.TURN_CREDENTIAL,
+        }
+      : null,
   // ponytail: reset codes go to the API log (D3, no SMS); plug an SMS ResetCodeDelivery in here later
   resetCodeDelivery: createLogResetCodeDelivery(logger),
   video:

@@ -63,3 +63,26 @@ describe('direct (P2P) video', () => {
     expect((await inbox(pat)).signals).toEqual([]);
   });
 });
+
+describe('TURN relay', () => {
+  it('the call page offers the TURN relay alongside STUN when one is configured', async () => {
+    const app = express();
+    app.use(
+      p2pRoutes(SECRET, { urls: ['turn:relay.example:443?transport=tcp'], username: 'u', credential: 'c' }),
+    );
+    const s = await listen(app);
+    try {
+      const page = await (await fetch(`${s.url}/v1/rtc/call`)).text();
+      expect(page).toContain('turn:relay.example:443?transport=tcp');
+      expect(page).toContain('stun:stun.l.google.com:19302');
+      expect(page).toContain('RTCPeerConnection({iceServers:C.iceServers})');
+    } finally {
+      s.close();
+    }
+  });
+
+  it('without a relay the page uses STUN only', async () => {
+    const page = await (await fetch(`${server.url}/v1/rtc/call`)).text();
+    expect(page).not.toContain('turn:');
+  });
+});

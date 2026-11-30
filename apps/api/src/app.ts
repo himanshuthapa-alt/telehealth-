@@ -26,7 +26,7 @@ import { appointmentRoutes } from './modules/appointments/appointments.routes';
 import { createAppointmentService } from './modules/appointments/appointments.service';
 import { createConsultationRepository } from './modules/consultations/consultations.repository';
 import { consultationRoutes } from './modules/consultations/consultations.routes';
-import { p2pRoutes } from './modules/consultations/p2p';
+import { p2pRoutes, type TurnServer } from './modules/consultations/p2p';
 import {
   createConsultationService,
   type ConsultationService,
@@ -53,6 +53,8 @@ export interface AppDeps {
   pingDatabase: () => Promise<void>;
   db: Database;
   jwtSecret: string;
+  /** TURN relay for P2P video; null = direct connections only. */
+  turn?: TurnServer | null;
   resetCodeDelivery: ResetCodeDelivery;
   /** The clock for booking rules. Tests pass a fixed one. */
   now?: () => Date;
@@ -161,7 +163,7 @@ export function createApp(deps: AppDeps) {
     now,
   });
   app.use(consultationRoutes(consultationService, guards));
-  app.use(p2pRoutes(deps.jwtSecret)); // free direct video call page + signalling
+  app.use(p2pRoutes(deps.jwtSecret, deps.turn ?? null)); // free direct video call page + signalling
   const catalog = createMedicineCatalog(deps.db);
   app.use(medicineRoutes(catalog, guards));
   const prescriptionRepo = createPrescriptionRepository(deps.db, now);

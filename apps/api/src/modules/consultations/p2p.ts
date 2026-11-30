@@ -13,11 +13,18 @@ import type { VideoProvider } from './video';
  * The call screen is one HTML page this module serves; the app shows it in a
  * web view (phone) or an iframe (web).
  *
- * ponytail: no relay (TURN) server, so some mobile networks that block direct
- * connections won't connect; chat still works. Add a TURN server if that matters.
+ * Many Indian mobile networks and home routers (carrier-grade NAT) block a direct
+ * path; set a TURN relay (TURN_URLS etc.) and the call falls back to it.
  * ponytail: signals live in memory, so run one API instance.
  */
 const STUN = 'stun:stun.l.google.com:19302';
+
+/** A TURN relay. Its credentials reach every caller's browser, so use relay-only credentials. */
+export interface TurnServer {
+  urls: string[];
+  username: string;
+  credential: string;
+}
 const MAX_SIGNALS_PER_ROOM = 500;
 
 interface Signal {
@@ -50,7 +57,7 @@ export function createP2pVideoProvider(jwtSecret: string): VideoProvider {
 
 const SignalBody = z.strictObject({ data: z.unknown() });
 
-export function p2pRoutes(jwtSecret: string): Router {
+export function p2pRoutes(jwtSecret: string, turn: TurnServer | null = null): Router {
   const key = keyOf(jwtSecret);
   const router = Router();
 
@@ -84,7 +91,7 @@ export function p2pRoutes(jwtSecret: string): Router {
     res
       .type('html')
       .set('Cache-Control', 'no-store')
-      .send(callPage(`${req.protocol}://${req.get('host')}`));
+      .send(callPage(`${req.protocol}://${req.get('host')}`, turn));
   });
 
   router.post('/v1/rtc/signal', express.json({ limit: '64kb' }), async (req, res) => {
@@ -112,9 +119,10 @@ export function p2pRoutes(jwtSecret: string): Router {
 }
 
 /** The call screen. Doctor makes the offer; patient answers. Polls for signals once a second. */
-function callPage(api: string) {
+function callPage(api: string, turn: TurnServer | null) {
+  const iceServers = [{ urls: STUN }, ...(turn ? [turn] : [])];
   // Escape '<' so nothing in the config (e.g. a Host header) can close the script tag.
-  const cfg = JSON.stringify({ api, stun: STUN }).replace(/</g, '\\u003c');
+  const cfg = JSON.stringify({ api, iceServers }).replace(/</g, '\\u003c');
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Video call</title>
@@ -143,7 +151,7 @@ async function send(data){await fetch(C.api+'/v1/rtc/signal',{method:'POST',head
 function newPc(id){
   if(pc)pc.close();
   sid=id;pending=[];
-  pc=new RTCPeerConnection({iceServers:[{urls:C.stun}]});
+  pc=new RTCPeerConnection({iceServers:C.iceServers});
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));
   pc.ontrack=e=>{$('remote').srcObject=e.streams[0];say('')};
   pc.onicecandidate=e=>{if(e.candidate)send({type:'ice',sid,c:e.candidate})};

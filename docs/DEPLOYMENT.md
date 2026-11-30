@@ -35,7 +35,14 @@ Before each rehearsal, clear bookings, chats, prescriptions and orders (accounts
 DATABASE_URL='postgres://…neon…' npm run db:demo-reset -- --confirm
 ```
 
-## 4. Video (100ms)
+## 4. Video
+
+The default is free direct video (`VIDEO_PROVIDER=p2p`). Phones on mobile data or behind strict routers
+can't always reach each other directly ("Could not connect the video on this network"); a TURN relay
+fixes that. Free option: metered.ca → Open Relay / TURN server → copy the TURN URLs, username and
+credential into Render as `TURN_URLS` (comma-separated), `TURN_USERNAME`, `TURN_CREDENTIAL`.
+
+### 100ms (optional)
 
 Set `VIDEO_PROVIDER=hms` and `HMS_ACCESS_KEY`, `HMS_APP_SECRET`, `HMS_TEMPLATE_ID` in Render. See
 [SETUP.md](SETUP.md#video).
