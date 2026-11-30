@@ -44,14 +44,13 @@ Set `VIDEO_PROVIDER=hms` and `HMS_ACCESS_KEY`, `HMS_APP_SECRET`, `HMS_TEMPLATE_I
 
 ```sh
 cd apps/mobile
-EXPO_PUBLIC_API_URL=https://<name>.onrender.com npx expo prebuild --platform android --clean
-cd android && ./gradlew :app:assembleRelease
-# → android/app/build/outputs/apk/release/app-release.apk
+API_URL=https://telecare-api-sz34.onrender.com scripts/build-apk.sh
+# → android/app/build/outputs/apk/release/app-release.apk (arm64, ~53 MB)
 ```
 
-The generated project signs release builds with the debug key: fine for installing from a file on
-your own phones, **not** for the Play Store (that needs your own upload key or EAS Build).
-Without `EXPO_PUBLIC_API_URL`, set the server on the welcome screen → Server settings.
+Signed with our own release key from `~/.telecare-release/keystore.properties` (outside the repo).
+**Back that folder up**: an update installs over the old app only if it is signed with the same key.
+Published for direct download as a GitHub Release (`gh release create`).
 
 ## Checklist before the viva
 
