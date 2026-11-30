@@ -33,14 +33,17 @@ import {
 } from '@/ui';
 
 const isSpecialization = (v: unknown): v is Specialization => SPECIALIZATIONS.includes(v as Specialization);
+const isLanguage = (v: unknown): v is Language => LANGUAGES.includes(v as Language);
 
 export default function Doctors() {
-  const params = useLocalSearchParams<{ specialization?: string }>();
+  const params = useLocalSearchParams<{ specialization?: string; language?: string }>();
   const [text, setText] = useState('');
   const [specialization, setSpecialization] = useState<Specialization | undefined>(
     isSpecialization(params.specialization) ? params.specialization : undefined,
   );
-  const [language, setLanguage] = useState<Language>();
+  const [language, setLanguage] = useState<Language | undefined>(
+    isLanguage(params.language) ? params.language : undefined,
+  );
   const [minRating, setMinRating] = useState<number>();
   const [available, setAvailable] = useState<DoctorAvailabilityFilter>();
   const [sort, setSort] = useState<DoctorSort>('rating');
@@ -49,10 +52,11 @@ export default function Doctors() {
 
   // A specialty shortcut tapped on Home while this screen is already open (React's
   // "adjust state when a prop changes" pattern: compare during render, no effect).
-  const [seenParam, setSeenParam] = useState(params.specialization);
-  if (params.specialization !== seenParam) {
-    setSeenParam(params.specialization);
+  const [seenParam, setSeenParam] = useState(`${params.specialization}|${params.language}`);
+  if (`${params.specialization}|${params.language}` !== seenParam) {
+    setSeenParam(`${params.specialization}|${params.language}`);
     if (isSpecialization(params.specialization)) setSpecialization(params.specialization);
+    if (isLanguage(params.language)) setLanguage(params.language);
   }
 
   const search = useDoctorSearch({ q: q || undefined, specialization, language, minRating, available, sort });

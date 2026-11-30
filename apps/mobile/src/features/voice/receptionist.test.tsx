@@ -80,12 +80,14 @@ describe('receptionist rules', () => {
 });
 
 describe('receptionist conversation', () => {
-  const open = () =>
-    render(
+  const open = async () => {
+    await render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ReceptionistModal visible onClose={jest.fn()} />
       </QueryClientProvider>,
     );
+    await screen.findByLabelText('Type your problem');
+  };
   const say = async (text: string) => {
     await userEvent.type(screen.getByLabelText('Type your problem'), text);
     await userEvent.press(screen.getByRole('button', { name: 'Send' }));
@@ -125,6 +127,88 @@ describe('receptionist conversation', () => {
     await say('I feel strange');
     await waitFor(() =>
       expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('specialization=General+Physician')),
+    );
+  });
+});
+
+describe('AI receptionist (server has a model)', () => {
+  const open = async () => {
+    await render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ReceptionistModal visible onClose={jest.fn()} />
+      </QueryClientProvider>,
+    );
+    await screen.findByLabelText('Type your message');
+  };
+  const say = async (text: string) => {
+    await userEvent.type(screen.getByLabelText('Type your message'), text);
+    await userEvent.press(screen.getByRole('button', { name: 'Send' }));
+  };
+  beforeEach(() => {
+    mockGet.mockImplementation((p: string) =>
+      p === '/v1/voice/capabilities'
+        ? Promise.resolve({ indianLanguages: false, assistant: true })
+        : directory(p),
+    );
+  });
+
+  it('sends the whole conversation, shows the offer card, and books only that offer on "Book this"', async () => {
+    mockPost.mockImplementation((path: string) =>
+      path === '/v1/voice/chat'
+        ? Promise.resolve({
+            reply: 'डॉ. मीरा कल 10 बजे खाली हैं। बुक करूँ?',
+            replyLanguage: 'hi-IN',
+            action: { kind: 'offer', doctor: MEERA, startAt: T2 },
+          })
+        : Promise.resolve({ id: 'a1', doctor: { id: 'd1' } }),
+    );
+    await open();
+    expect(await screen.findByText(/ask me about doctors, fees or times/)).toBeOnTheScreen();
+    await say('mere bete ko bukhar hai');
+    expect(await screen.findByText(/बुक करूँ/)).toBeOnTheScreen();
+    expect(mockPost).toHaveBeenCalledWith('/v1/voice/chat', {
+      messages: [{ role: 'user', content: 'mere bete ko bukhar hai' }],
+      languageCode: 'hi-IN',
+    });
+    // The reply is spoken as-is (already Hindi), not re-translated.
+    expect(mockSpeak).toHaveBeenCalledWith('डॉ. मीरा कल 10 बजे खाली हैं। बुक करूँ?', 'hi-IN', true);
+    expect(screen.getByText('Dr. Meera Iyer')).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole('button', { name: 'Book this' }));
+    await waitFor(() =>
+      expect(mockPost).toHaveBeenCalledWith(
+        '/v1/appointments',
+        { doctorId: 'd1', startAt: T2, reasonNote: 'Booked with the voice receptionist' },
+        { 'Idempotency-Key': 'key-1' },
+      ),
+    );
+    expect(await screen.findByText(/You are booked with Dr. Meera Iyer/)).toBeOnTheScreen();
+  });
+
+  it('a "book" action for anything but the offer on screen books nothing', async () => {
+    mockPost.mockResolvedValue({
+      reply: 'Booking.',
+      replyLanguage: 'en-IN',
+      action: { kind: 'book', doctorId: 'd2', startAt: T1 },
+    });
+    await open();
+    await say('book anyone');
+    expect(await screen.findByText('Booking.')).toBeOnTheScreen();
+    expect(mockPost).not.toHaveBeenCalledWith('/v1/appointments', expect.anything(), expect.anything());
+  });
+
+  it('opens the doctor list the AI asks for', async () => {
+    mockPost.mockResolvedValue({
+      reply: 'Here are the skin doctors.',
+      replyLanguage: 'en-IN',
+      action: { kind: 'show_doctors', specialization: 'Dermatology', language: 'Tamil' },
+    });
+    await open();
+    await say('list skin doctors who speak tamil');
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith({
+        pathname: '/patient/doctors',
+        params: { specialization: 'Dermatology', language: 'Tamil' },
+      }),
     );
   });
 });

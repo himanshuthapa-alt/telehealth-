@@ -43,7 +43,7 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 export function useVoiceCapabilities() {
   return useQuery({
     queryKey: ['voice-capabilities'],
-    queryFn: () => api.get<{ indianLanguages: boolean }>('/v1/voice/capabilities'),
+    queryFn: () => api.get<{ indianLanguages: boolean; assistant?: boolean }>('/v1/voice/capabilities'),
     staleTime: Infinity,
     retry: false,
   });

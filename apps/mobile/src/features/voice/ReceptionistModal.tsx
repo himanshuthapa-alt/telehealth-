@@ -8,6 +8,7 @@ import { DoctorCardView } from '@/features/doctors/DoctorCardView';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { AppText, Button, Icon, MicButton, TextField, colors, radius, spacing } from '@/ui';
+import { AiConversation } from './AiReceptionist';
 import { useVoiceCapabilities, useVoiceTurn, type Understood } from './cloud-voice';
 import {
   LANGUAGE_BY_CODE,
@@ -32,8 +33,25 @@ export function ReceptionistModal({ visible, onClose }: { visible: boolean; onCl
   // Mounted only while open, so every visit starts a fresh conversation.
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
-      {visible && <Conversation onClose={onClose} />}
+      {visible && <ChooseReceptionist onClose={onClose} />}
     </Modal>
+  );
+}
+
+/** The AI receptionist when the server has a model; otherwise the scripted one. */
+function ChooseReceptionist({ onClose }: { onClose: () => void }) {
+  const caps = useVoiceCapabilities();
+  // Wait for the answer, so the scripted receptionist never flashes (or speaks) first.
+  if (caps.isPending)
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <AppText color="textMuted">Connecting…</AppText>
+      </View>
+    );
+  return caps.data?.assistant === true ? (
+    <AiConversation onClose={onClose} />
+  ) : (
+    <Conversation onClose={onClose} />
   );
 }
 
