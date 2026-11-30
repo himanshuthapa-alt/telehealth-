@@ -8,7 +8,8 @@
  * money: those intents resolve to a screen where the app's own on-screen
  * confirmation runs. Emergency words always win.
  */
-import type { Specialization } from './profile';
+import type { DoctorCard } from './doctors';
+import type { Language, Specialization } from './profile';
 
 export const SPOKEN_LOCALES = ['hi-IN', 'en-IN'] as const;
 export type SpokenLocale = (typeof SPOKEN_LOCALES)[number];
@@ -143,3 +144,39 @@ export function isVoiceIntent(value: unknown): value is VoiceIntent {
   const kind = (value as { kind?: unknown }).kind;
   return typeof kind === 'string' && (VOICE_INTENT_KINDS as readonly string[]).includes(kind);
 }
+
+/** One line of the AI receptionist conversation (POST /v1/voice/chat). */
+export interface VoiceChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface VoiceChatRequest {
+  /** The whole conversation so far, oldest first; the last turn is the patient's. */
+  messages: VoiceChatTurn[];
+  /** The patient's language as Sarvam detected it (e.g. hi-IN); replies come back in it. */
+  languageCode?: string;
+}
+
+/**
+ * What the app should do after the reply. The AI only proposes: `book` is
+ * performed by the app through POST /v1/appointments, with all its checks.
+ */
+export type VoiceChatAction =
+  | { kind: 'offer'; doctor: DoctorCard; startAt: string }
+  | { kind: 'book'; doctorId: string; startAt: string }
+  | { kind: 'show_doctors'; specialization?: Specialization; language?: Language }
+  | { kind: 'open'; screen: 'appointments' | 'prescriptions' | 'home' }
+  | { kind: 'emergency' };
+
+export interface VoiceChatResponse {
+  /** Short, spoken-style reply, already in the patient's language. */
+  reply: string;
+  /** The language `reply` is written in (speak it without translating). */
+  replyLanguage: string;
+  action: VoiceChatAction | null;
+}
+
+/** Limits on a conversation sent to /v1/voice/chat. */
+export const VOICE_CHAT_MAX_TURNS = 30;
+export const VOICE_CHAT_MAX_CHARS = 1000;

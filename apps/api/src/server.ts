@@ -1,5 +1,5 @@
 import { createP2pVideoProvider } from './modules/consultations/p2p';
-import { createOpenAiClassifier } from './modules/voice/openai-brain';
+import { createOpenAiChat, createOpenAiClassifier } from './modules/voice/openai-brain';
 import { createSarvam } from './modules/voice/sarvam';
 import { createApp, type SweepConsultations } from './app';
 import {
@@ -81,6 +81,14 @@ const app = createApp({
           }),
       }
     : null,
+  voiceChat:
+    config.OPENAI_API_KEY && config.OPENAI_MODEL
+      ? createOpenAiChat({
+          apiKey: config.OPENAI_API_KEY,
+          model: config.OPENAI_MODEL,
+          reasoningEffort: config.OPENAI_REASONING_EFFORT,
+        })
+      : null,
   doctorProvider: config.DOCTOR_PROVIDER,
   fulfillmentProvider: config.FULFILLMENT_PROVIDER,
   corsOrigins: config.CORS_ORIGINS,

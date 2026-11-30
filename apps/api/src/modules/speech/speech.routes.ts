@@ -8,6 +8,8 @@ const SpeechQuery = z.strictObject({
   text: z.string().trim().min(1, 'Nothing to speak').max(1000),
   // Reply language (Sarvam only). Text is English; it is translated before speaking.
   lang: z.enum(TTS_LANGUAGES).optional(),
+  // 1 = the text is already in `lang` (the AI receptionist's replies): don't translate it.
+  as_is: z.enum(['1']).optional(),
 });
 
 /**
@@ -23,12 +25,12 @@ export function speechRoutes(ttsBaseUrl: string, sarvam: Sarvam | null = null): 
 
   router.get('/v1/speech', async (req, res) => {
     perIp.hit(req.ip ?? 'unknown');
-    const { text, lang } = parseQuery(SpeechQuery, req);
+    const { text, lang, as_is } = parseQuery(SpeechQuery, req);
     res.setHeader('Cache-Control', 'no-store');
 
     if (sarvam) {
       try {
-        res.type('audio/wav').send(await sarvam.speak(text, lang ?? 'en-IN'));
+        res.type('audio/wav').send(await sarvam.speak(text, lang ?? 'en-IN', { translate: as_is !== '1' }));
       } catch {
         res.status(502).json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Voice service failed.' } });
       }

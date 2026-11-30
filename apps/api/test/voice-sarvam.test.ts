@@ -42,6 +42,12 @@ describe('Sarvam client', () => {
     expect(calls.map((c) => c.url.split('/').pop())).toEqual(['text-to-speech']);
   });
 
+  it('speaks text that is already in the language without translating it', async () => {
+    calls.length = 0;
+    await sarvam.speak('डॉक्टर सुबह 9 बजे खाली हैं', 'hi-IN', { translate: false });
+    expect(calls.map((c) => c.url.split('/').pop())).toEqual(['text-to-speech']);
+  });
+
   it('speaks a repeated reply from memory, without calling Sarvam again', async () => {
     calls.length = 0;
     await sarvam.speak('Please say yes or no', 'hi-IN');
@@ -125,6 +131,7 @@ describe('voice routes with Sarvam', () => {
   it('advertises the capability and speaks in the asked language', async () => {
     expect(await (await fetch(`${server.url}/v1/voice/capabilities`)).json()).toEqual({
       indianLanguages: true,
+      assistant: false,
     });
     const res = await fetch(`${server.url}/v1/speech?text=Hello&lang=ta-IN`);
     expect(res.status).toBe(200);
@@ -136,6 +143,7 @@ describe('voice routes with Sarvam', () => {
     const plain = await listen(testApp().app);
     expect(await (await fetch(`${plain.url}/v1/voice/capabilities`)).json()).toEqual({
       indianLanguages: false,
+      assistant: false,
     });
     await plain.close();
   });

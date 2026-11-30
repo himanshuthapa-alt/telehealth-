@@ -43,6 +43,7 @@ import { createOrderService } from './modules/orders/orders.service';
 import { orderRoutes } from './modules/orders/orders.routes';
 import { createNotifications } from './modules/notifications/notifications';
 import { speechRoutes } from './modules/speech/speech.routes';
+import { createVoiceAssistant, type ChatModel } from './modules/voice/assistant';
 import { voiceRoutes } from './modules/voice/voice.routes';
 import type { Sarvam } from './modules/voice/sarvam';
 import { addDays, istInstant, type DoctorSource, type FulfillmentSource } from '@telecare/shared';
@@ -64,6 +65,8 @@ export interface AppDeps {
   ttsBaseUrl: string;
   /** Indian-language voice (Sarvam AI). null = on-device recognition + Chatterbox only. */
   sarvam?: Sarvam | null;
+  /** The AI receptionist's model (OpenAI with tools). null = the scripted receptionist. */
+  voiceChat?: ChatModel | null;
   /** Which doctor directory to serve: 'local' (Postgres) or 'practo' (external stub). */
   doctorProvider: DoctorSource;
   /** Who fulfils orders: 'local' (pharmacy queue) or 'partner' (external stub). */
@@ -204,7 +207,12 @@ export function createApp(deps: AppDeps) {
   });
   app.use(orderRoutes(orderService, guards));
   app.use(speechRoutes(deps.ttsBaseUrl, deps.sarvam ?? null));
-  app.use(voiceRoutes(guards, deps.sarvam ?? null, deps.logger));
+  const freeTimes = async (doctorId: string, days: number) =>
+    (await slots.freeDays(doctorId, slots.today(), days)).flatMap((d) => d.slots.map((s) => s.startAt));
+  const assistant = deps.voiceChat
+    ? createVoiceAssistant({ chat: deps.voiceChat, directory, freeTimes, now })
+    : null;
+  app.use(voiceRoutes(guards, deps.sarvam ?? null, deps.logger, assistant));
 
   app.use(notFoundHandler);
   app.use(errorHandler(deps.logger));

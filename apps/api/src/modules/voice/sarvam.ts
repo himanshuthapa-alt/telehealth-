@@ -40,7 +40,7 @@ export interface Sarvam {
   /** Audio (≤30 s) in any Indian language → English text + the detected language. */
   understand(audio: Buffer, mimeType: string): Promise<{ english: string; languageCode: string | null }>;
   /** English text → speech (WAV) in `lang`, translated first when lang isn't English. */
-  speak(text: string, lang: TtsLanguage): Promise<Buffer>;
+  speak(text: string, lang: TtsLanguage, opts?: { translate?: boolean }): Promise<Buffer>;
   /** English sentence → an intent from the fixed vocabulary, or null if the model can't say. */
   classify?(english: string): Promise<VoiceIntent | null>;
 }
@@ -113,14 +113,18 @@ export function createSarvam({ apiKey, fetch: f = fetch }: { apiKey: string; fet
         languageCode: typeof out.language_code === 'string' ? out.language_code : null,
       };
     },
-    async speak(text, lang) {
-      const key = `${lang}|${text}`;
+    async speak(text, lang, { translate: shouldTranslate = true } = {}) {
+      const key = `${lang}|${shouldTranslate ? 't' : 'a'}|${text}`;
       const hit = spoken.get(key);
       if (hit) return hit;
       const out = await call('/text-to-speech', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: await translate(text, lang), language_code: lang, model: 'bulbul:v3' }),
+        body: JSON.stringify({
+          text: shouldTranslate ? await translate(text, lang) : text,
+          language_code: lang,
+          model: 'bulbul:v3',
+        }),
       });
       // One input text → one WAV (our replies are well under the 2,500-char limit).
       const wav = Array.isArray(out.audios) ? out.audios[0] : undefined;

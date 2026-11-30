@@ -1,11 +1,18 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { isVoiceIntent, parseVoiceIntent, SPOKEN_LOCALES } from '@telecare/shared';
+import {
+  isVoiceIntent,
+  parseVoiceIntent,
+  SPOKEN_LOCALES,
+  VOICE_CHAT_MAX_CHARS,
+  VOICE_CHAT_MAX_TURNS,
+} from '@telecare/shared';
 import { getActor, type AuthGuards } from '../../platform/http/auth';
 import { AppError } from '../../platform/http/errors';
 import { createRateLimiter } from '../../platform/http/rate-limit';
 import { parseBody } from '../../platform/http/validate';
 import type { Logger } from '../../platform/logger';
+import type { VoiceAssistant } from './assistant';
 import type { Sarvam } from './sarvam';
 
 const IntentRequest = z.strictObject({
@@ -13,6 +20,20 @@ const IntentRequest = z.strictObject({
   locale: z.enum(SPOKEN_LOCALES).optional(),
   // Which screen the user is on, so a server-side parser could use context later.
   screen: z.string().trim().max(60).optional(),
+});
+
+const ChatRequest = z.strictObject({
+  messages: z
+    .array(
+      z.strictObject({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().trim().min(1).max(VOICE_CHAT_MAX_CHARS),
+      }),
+    )
+    .min(1)
+    .max(VOICE_CHAT_MAX_TURNS)
+    .refine((m) => m.at(-1)?.role === 'user', "The last message must be the patient's"),
+  languageCode: z.string().max(10).optional(),
 });
 
 const intentOf = (text: string) => {
@@ -59,12 +80,17 @@ async function smartIntent(english: string, sarvam: Sarvam, logger?: Logger) {
  *
  * Privacy: transcripts and audio are never logged or stored.
  */
-export function voiceRoutes(guards: AuthGuards, sarvam: Sarvam | null, logger?: Logger): Router {
+export function voiceRoutes(
+  guards: AuthGuards,
+  sarvam: Sarvam | null,
+  logger?: Logger,
+  assistant: VoiceAssistant | null = null,
+): Router {
   const router = Router();
   const perUser = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
 
   router.get('/v1/voice/capabilities', (_req, res) => {
-    res.json({ indianLanguages: sarvam !== null });
+    res.json({ indianLanguages: sarvam !== null, assistant: assistant !== null });
   });
 
   router.post('/v1/voice/intent', (req, res) => {
@@ -94,6 +120,20 @@ export function voiceRoutes(guards: AuthGuards, sarvam: Sarvam | null, logger?: 
       });
     },
   );
+
+  /** The AI receptionist: one patient turn in, a reply (+ an action for the app) out. */
+  router.post('/v1/voice/chat', guards.requireAuth, guards.requireRole('PATIENT'), async (req, res) => {
+    if (!assistant) throw new AppError(503, 'SERVICE_UNAVAILABLE', 'The AI receptionist is not set up.');
+    perUser.hit(getActor(res).id);
+    const { messages, languageCode } = parseBody(ChatRequest, req);
+    try {
+      res.json(await assistant.respond(messages, languageCode));
+    } catch (e) {
+      // Never log the conversation (health data); only why it failed.
+      logger?.warn('voice assistant failed', { reason: e instanceof Error ? e.message : 'unknown' });
+      throw new AppError(502, 'SERVICE_UNAVAILABLE', 'The receptionist is busy. Please try again.');
+    }
+  });
 
   return router;
 }
