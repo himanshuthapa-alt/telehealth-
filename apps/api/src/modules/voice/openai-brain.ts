@@ -4,16 +4,19 @@ import { CLASSIFY_PROMPT, toIntent } from './sarvam';
 /**
  * The voice "brain" on OpenAI instead of Sarvam's model: same prompt, same
  * vocabulary check. Sarvam still does the listening and speaking.
- * Only model + messages are sent, so any current OpenAI chat model works
- * (newer models reject temperature / max_tokens).
+ * Only model + messages (+ reasoning_effort when set) are sent, so any current
+ * OpenAI chat model works (newer models reject temperature / max_tokens).
+ * reasoning_effort 'none' (where the model supports it) skips thinking: much faster.
  */
 export function createOpenAiClassifier({
   apiKey,
   model,
+  reasoningEffort,
   fetch: f = fetch,
 }: {
   apiKey: string;
   model: string;
+  reasoningEffort?: string;
   fetch?: typeof fetch;
 }): (english: string) => Promise<VoiceIntent | null> {
   return async (english) => {
@@ -26,6 +29,7 @@ export function createOpenAiClassifier({
           { role: 'system', content: CLASSIFY_PROMPT },
           { role: 'user', content: english },
         ],
+        ...(reasoningEffort && { reasoning_effort: reasoningEffort }),
       }),
       signal: AbortSignal.timeout(10_000),
     });

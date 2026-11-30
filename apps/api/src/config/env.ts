@@ -39,6 +39,8 @@ const EnvSchema = z
     OPENAI_API_KEY: z.string().optional(),
     /** The OpenAI chat model to use, e.g. a small "mini" model from platform.openai.com/docs/models. */
     OPENAI_MODEL: z.string().optional(),
+    /** e.g. none (fastest, if the model supports it) / low. Unset = the model's default. */
+    OPENAI_REASONING_EFFORT: z.string().optional(),
     /** TURN relay for P2P video on networks that block direct calls. Comma-separated turn:/turns: URLs. */
     TURN_URLS: z.string().optional(),
     TURN_USERNAME: z.string().optional(),

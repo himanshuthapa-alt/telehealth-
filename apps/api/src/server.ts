@@ -73,7 +73,11 @@ const app = createApp({
         // OpenAI as the brain when configured; Sarvam still listens and speaks.
         ...(config.OPENAI_API_KEY &&
           config.OPENAI_MODEL && {
-            classify: createOpenAiClassifier({ apiKey: config.OPENAI_API_KEY, model: config.OPENAI_MODEL }),
+            classify: createOpenAiClassifier({
+              apiKey: config.OPENAI_API_KEY,
+              model: config.OPENAI_MODEL,
+              reasoningEffort: config.OPENAI_REASONING_EFFORT,
+            }),
           }),
       }
     : null,

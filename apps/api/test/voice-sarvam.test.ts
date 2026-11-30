@@ -207,6 +207,7 @@ describe('OpenAI as the brain', () => {
     const classify = createOpenAiClassifier({
       apiKey: 'sk-test',
       model: 'some-mini-model',
+      reasoningEffort: 'none',
       fetch: ((url: string, init: RequestInit) => {
         sent = { url, init };
         return Promise.resolve(
@@ -224,7 +225,11 @@ describe('OpenAI as the brain', () => {
     });
     expect(sent!.url).toBe('https://api.openai.com/v1/chat/completions');
     expect((sent!.init.headers as Record<string, string>).authorization).toBe('Bearer sk-test');
-    expect(Object.keys(JSON.parse(sent!.init.body as string))).toEqual(['model', 'messages']);
+    expect(Object.keys(JSON.parse(sent!.init.body as string))).toEqual([
+      'model',
+      'messages',
+      'reasoning_effort',
+    ]);
   });
 
   it('a bad key or model is an error (so the route falls back to keywords and logs why)', async () => {
