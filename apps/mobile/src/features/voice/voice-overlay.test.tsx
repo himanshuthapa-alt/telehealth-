@@ -28,6 +28,15 @@ const renderOverlay = () =>
 beforeEach(() => jest.clearAllMocks());
 
 describe('voice in Indian languages (Sarvam on the server)', () => {
+  it('with the AI receptionist on, the mic opens a conversation instead of commands', async () => {
+    mockGet.mockResolvedValue({ indianLanguages: true, assistant: true });
+    await renderOverlay();
+    await userEvent.press(await screen.findByLabelText(/Voice navigation/));
+    expect(await screen.findByText('Receptionist')).toBeOnTheScreen();
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
   it('records, understands Tamil, navigates, and answers in Tamil', async () => {
     mockGet.mockResolvedValue({ indianLanguages: true });
     mockUpload.mockResolvedValue({
@@ -36,7 +45,7 @@ describe('voice in Indian languages (Sarvam on the server)', () => {
       intent: { kind: 'find_doctor', specialization: 'Pediatrics' },
     });
     await renderOverlay();
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/v1/voice/capabilities'));
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/v1/voice/capabilities', expect.anything()));
     const mic = await screen.findByLabelText(/Voice navigation/);
     await userEvent.press(mic);
     expect(await screen.findByText(/speak in any Indian language/)).toBeOnTheScreen();

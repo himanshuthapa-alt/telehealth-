@@ -103,12 +103,12 @@ export function createApiClient({ baseUrl, timeoutMs = 15_000, fetchImpl = fetch
       return typeof baseUrl === 'function' ? baseUrl() : baseUrl;
     },
     get: <T>(path: string, opts?: RequestOptions) => request<T>(path, {}, opts),
-    post: <T = void>(path: string, body?: unknown, headers?: Record<string, string>) =>
-      request<T>(path, {
-        method: 'POST',
-        body: body === undefined ? undefined : JSON.stringify(body),
-        headers,
-      }),
+    post: <T = void>(path: string, body?: unknown, headers?: Record<string, string>, opts?: RequestOptions) =>
+      request<T>(
+        path,
+        { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body), headers },
+        opts,
+      ),
     /** POST a non-JSON body (recorded audio). */
     upload: <T>(path: string, body: Blob, contentType: string) =>
       request<T>(

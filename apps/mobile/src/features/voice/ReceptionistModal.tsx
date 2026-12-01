@@ -29,17 +29,26 @@ const MAX_OFFERS = 3;
  * Talk to a receptionist who connects you to the right doctor: say the
  * problem in any Indian language, hear one suggestion, say yes or no.
  */
-export function ReceptionistModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function ReceptionistModal({
+  visible,
+  onClose,
+  listen = false,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** Start listening as soon as it opens (from the floating mic). */
+  listen?: boolean;
+}) {
   // Mounted only while open, so every visit starts a fresh conversation.
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
-      {visible && <ChooseReceptionist onClose={onClose} />}
+      {visible && <ChooseReceptionist onClose={onClose} listen={listen} />}
     </Modal>
   );
 }
 
 /** The AI receptionist when the server has a model; otherwise the scripted one. */
-function ChooseReceptionist({ onClose }: { onClose: () => void }) {
+function ChooseReceptionist({ onClose, listen }: { onClose: () => void; listen: boolean }) {
   const caps = useVoiceCapabilities();
   // Wait for the answer, so the scripted receptionist never flashes (or speaks) first.
   if (caps.isPending)
@@ -49,7 +58,7 @@ function ChooseReceptionist({ onClose }: { onClose: () => void }) {
       </View>
     );
   return caps.data?.assistant === true ? (
-    <AiConversation onClose={onClose} />
+    <AiConversation onClose={onClose} listen={listen} />
   ) : (
     <Conversation onClose={onClose} />
   );

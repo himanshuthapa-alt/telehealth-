@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { LANGUAGE_NAMES, useCloudVoice, useVoiceCapabilities, type Understood } from './cloud-voice';
 import { navigateIntent, parseVoiceIntent, sayForIntent, type VoiceIntent } from './intents';
+import { ReceptionistModal } from './ReceptionistModal';
 import { speak } from './speech-api';
 import { normalizeSpeechError, speechInput, useSpeechEvent } from './speech-input';
 import { AppText, MicButton, colors, radius, spacing, type MicStatus } from '@/ui';
@@ -33,7 +34,10 @@ export function VoiceNavOverlay() {
   const lastTranscript = useRef('');
 
   // With a Sarvam key on the server: record, upload, understood in any Indian language.
-  const cloud = useVoiceCapabilities().data?.indianLanguages === true;
+  const caps = useVoiceCapabilities().data;
+  const cloud = caps?.indianLanguages === true;
+  // With the AI receptionist on the server, the mic opens a real conversation instead of commands.
+  const [talking, setTalking] = useState(false);
   const cloudVoice = useCloudVoice();
   const autoStop = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -103,6 +107,7 @@ export function VoiceNavOverlay() {
   }, [act, cloudVoice]);
 
   const startListening = useCallback(async () => {
+    if (caps?.assistant === true) return setTalking(true);
     if (status === 'listening') {
       if (cloud) void finishCloud();
       else speechInput.stop();
@@ -136,7 +141,7 @@ export function VoiceNavOverlay() {
     reset();
     setStatus('listening');
     speechInput.start({ lang: 'en-IN' });
-  }, [status, cloud, cloudVoice, finishCloud]);
+  }, [caps?.assistant, status, cloud, cloudVoice, finishCloud]);
 
   const showPanel = heard !== '' || reply !== '';
 
@@ -182,6 +187,7 @@ export function VoiceNavOverlay() {
       )}
 
       <MicButton status={status} onPress={startListening} />
+      <ReceptionistModal visible={talking} onClose={() => setTalking(false)} listen />
     </View>
   );
 }

@@ -166,10 +166,15 @@ describe('AI receptionist (server has a model)', () => {
     expect(await screen.findByText(/ask me about doctors, fees or times/)).toBeOnTheScreen();
     await say('mere bete ko bukhar hai');
     expect(await screen.findByText(/बुक करूँ/)).toBeOnTheScreen();
-    expect(mockPost).toHaveBeenCalledWith('/v1/voice/chat', {
-      messages: [{ role: 'user', content: 'mere bete ko bukhar hai' }],
-      languageCode: 'hi-IN',
-    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/v1/voice/chat',
+      {
+        messages: [{ role: 'user', content: 'mere bete ko bukhar hai' }],
+        languageCode: 'hi-IN',
+      },
+      undefined,
+      { timeoutMs: 45_000 },
+    );
     // The reply is spoken as-is (already Hindi), not re-translated.
     expect(mockSpeak).toHaveBeenCalledWith('डॉ. मीरा कल 10 बजे खाली हैं। बुक करूँ?', 'hi-IN', true);
     expect(screen.getByText('Dr. Meera Iyer')).toBeOnTheScreen();

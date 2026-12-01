@@ -27,7 +27,7 @@ const GREETING =
  * what it proposes. Booking is always done here, through the normal endpoint,
  * and only for the offer on screen.
  */
-export function AiConversation({ onClose }: { onClose: () => void }) {
+export function AiConversation({ onClose, listen = false }: { onClose: () => void; listen?: boolean }) {
   const cloud = useVoiceCapabilities().data?.indianLanguages === true;
   const book = useBookAppointment();
   const [turns, setTurns] = useState<VoiceChatTurn[]>([]);
@@ -53,10 +53,6 @@ export function AiConversation({ onClose }: { onClose: () => void }) {
     },
     [show],
   );
-
-  useEffect(() => {
-    void speak(GREETING, lang.current).catch(() => {});
-  }, []);
 
   const doBook = useCallback(
     async (o: Offer) => {
@@ -133,10 +129,13 @@ export function AiConversation({ onClose }: { onClose: () => void }) {
       show({ role: 'user', content });
       setBusy(true);
       try {
-        const res = await api.post<VoiceChatResponse>('/v1/voice/chat', {
-          messages: history.current,
-          languageCode: lang.current,
-        });
+        // A turn with a doctor search takes 5-10 s, more on a slow network.
+        const res = await api.post<VoiceChatResponse>(
+          '/v1/voice/chat',
+          { messages: history.current, languageCode: lang.current },
+          undefined,
+          { timeoutMs: 45_000 },
+        );
         reply(res.reply, res.replyLanguage, true);
         await act(res.action);
       } catch {
@@ -157,6 +156,13 @@ export function AiConversation({ onClose }: { onClose: () => void }) {
     [send, reply],
   );
   const { mic, press: onMic } = useVoiceTurn(onHeard, (m) => reply(m, lang.current));
+
+  // Opened from the floating mic: start listening at once (no greeting, it would be recorded).
+  useEffect(() => {
+    if (listen) void onMic();
+    else void speak(GREETING, lang.current).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
+  }, []);
 
   const sendTyped = () => {
     const text = typed;

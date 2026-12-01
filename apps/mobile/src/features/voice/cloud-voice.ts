@@ -43,7 +43,11 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 export function useVoiceCapabilities() {
   return useQuery({
     queryKey: ['voice-capabilities'],
-    queryFn: () => api.get<{ indianLanguages: boolean; assistant?: boolean }>('/v1/voice/capabilities'),
+    // Long timeout: the free server can take ~50 s to wake, and a timeout here means the scripted receptionist.
+    queryFn: () =>
+      api.get<{ indianLanguages: boolean; assistant?: boolean }>('/v1/voice/capabilities', {
+        timeoutMs: 70_000,
+      }),
     staleTime: Infinity,
     retry: false,
   });
