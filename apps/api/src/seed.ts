@@ -1,8 +1,9 @@
-import type { Role } from '@telecare/shared';
+import { DEMO_CALL_APPOINTMENT_ID, type Role } from '@telecare/shared';
 import { hashPassword } from './modules/auth/passwords';
 import { doctorProfiles } from './modules/users/doctor-profile.schema';
 import { createUsersRepository } from './modules/users/users.repository';
 import { createDatabase } from './platform/db/client';
+import { appointments } from './modules/appointments/appointments.schema';
 import { medicines, pharmacies } from './modules/pharmacy/pharmacy.schema';
 import { createScheduleRepository } from './modules/scheduling/scheduling.repository';
 import { SEED_DOCTORS, SEED_HOURS } from './seed-doctors';
@@ -74,6 +75,25 @@ try {
   console.log(`doctor profiles: ${doctorsAdded} added, ${SEED_DOCTORS.length - doctorsAdded} already there`);
   // eslint-disable-next-line no-console -- CLI output
   console.log(`consulting hours: set for ${hoursAdded} doctors`);
+
+  // A permanent Asha Devi ↔ Dr. Rakesh video call for testing: always joinable (see joinWindow).
+  // Dated 2099 so it never blocks a real booking. Re-seeding re-books it if it was cancelled.
+  const asha = await users.findByPhone(SEED_USERS[0]!.phone);
+  const rakesh = await users.findByPhone(SEED_USERS[1]!.phone);
+  await database.db
+    .insert(appointments)
+    .values({
+      id: DEMO_CALL_APPOINTMENT_ID,
+      patientId: asha!.id,
+      doctorId: rakesh!.id,
+      startAt: new Date('2099-01-01T04:30:00Z'),
+      endAt: new Date('2099-01-01T05:00:00Z'),
+      reasonNote: 'Permanent test video call',
+      idempotencyKey: DEMO_CALL_APPOINTMENT_ID,
+    })
+    .onConflictDoUpdate({ target: appointments.id, set: { status: 'BOOKED', updatedAt: new Date() } });
+  // eslint-disable-next-line no-console -- CLI output
+  console.log('test video call: Asha Devi ↔ Dr. Rakesh Sharma, join any time');
 
   // The demo pharmacy and its catalog (only filled the first time, so pharmacy edits survive re-seeding).
   const [existingPharmacy] = await database.db

@@ -16,8 +16,15 @@ export const JOIN_OPENS_MINUTES_BEFORE = 10;
 export const JOIN_GRACE_MINUTES_AFTER = 15;
 export const MESSAGE_MAX_LENGTH = 2000;
 
+/**
+ * Seeded test call between the demo patient (Asha Devi) and demo doctor (Dr. Rakesh):
+ * always joinable, never finished, so the video call can be tested any time.
+ */
+export const DEMO_CALL_APPOINTMENT_ID = '00000000-0000-4000-8000-00000000ca11';
+
 /** When joining is possible for an appointment. Same rule in the app (Join button) and the API. */
-export function joinWindow(a: { startAt: string; endAt: string }) {
+export function joinWindow(a: { id?: string; startAt: string; endAt: string }) {
+  if (a.id === DEMO_CALL_APPOINTMENT_ID) return { opensAt: new Date(0), closesAt: new Date(8.64e15) };
   return {
     opensAt: new Date(new Date(a.startAt).getTime() - JOIN_OPENS_MINUTES_BEFORE * 60_000),
     closesAt: new Date(new Date(a.endAt).getTime() + JOIN_GRACE_MINUTES_AFTER * 60_000),
@@ -25,7 +32,7 @@ export function joinWindow(a: { startAt: string; endAt: string }) {
 }
 
 export function canJoinNow(
-  a: { status: AppointmentStatus; startAt: string; endAt: string },
+  a: { id?: string; status: AppointmentStatus; startAt: string; endAt: string },
   now = new Date(),
 ) {
   const { opensAt, closesAt } = joinWindow(a);

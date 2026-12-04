@@ -1,5 +1,11 @@
 import { aliasedTable, and, asc, desc, eq, gt, gte, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
-import { istParts, type Appointment, type AppointmentScope, type Role } from '@telecare/shared';
+import {
+  DEMO_CALL_APPOINTMENT_ID,
+  istParts,
+  type Appointment,
+  type AppointmentScope,
+  type Role,
+} from '@telecare/shared';
 import type { Database } from '../../platform/db/client';
 import { doctorProfiles } from '../users/doctor-profile.schema';
 import { patientProfiles } from '../users/patient-profile.schema';
@@ -179,7 +185,14 @@ export function createAppointmentRepository(
       await db
         .update(appointments)
         .set({ status: outcome, updatedAt: new Date() })
-        .where(and(eq(appointments.id, id), eq(appointments.status, 'BOOKED')));
+        // The permanent test call stays BOOKED.
+        .where(
+          and(
+            eq(appointments.id, id),
+            eq(appointments.status, 'BOOKED'),
+            ne(appointments.id, DEMO_CALL_APPOINTMENT_ID),
+          ),
+        );
     },
 
     busy: (doctorId, from, to) =>

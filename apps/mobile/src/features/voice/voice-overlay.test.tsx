@@ -12,7 +12,11 @@ jest.mock('@/lib/api', () => ({
   api: { get: (...a: unknown[]) => mockGet(...a), upload: (...a: unknown[]) => mockUpload(...a) },
 }));
 const mockSpeak = jest.fn((..._a: unknown[]) => Promise.resolve());
-jest.mock('./speech-api', () => ({ speak: (...a: unknown[]) => mockSpeak(...a) }));
+const mockStop = jest.fn();
+jest.mock('./speech-api', () => ({
+  speak: (...a: unknown[]) => mockSpeak(...a),
+  stopSpeaking: () => mockStop(),
+}));
 
 globalThis.fetch = jest.fn(() =>
   Promise.resolve({ blob: () => Promise.resolve({ type: 'audio/mp4' }) }),
@@ -33,6 +37,8 @@ describe('voice in Indian languages (Sarvam on the server)', () => {
     await renderOverlay();
     await userEvent.press(await screen.findByLabelText(/Voice navigation/));
     expect(await screen.findByText('Receptionist')).toBeOnTheScreen();
+    // Starting to listen silences the receptionist, so it never talks over (or into) the recording.
+    await waitFor(() => expect(mockStop).toHaveBeenCalled());
     expect(mockUpload).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });

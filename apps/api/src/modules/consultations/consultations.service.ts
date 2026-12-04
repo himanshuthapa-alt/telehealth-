@@ -1,4 +1,5 @@
 import {
+  DEMO_CALL_APPOINTMENT_ID,
   joinWindow,
   type Appointment,
   type ChatMessage,
@@ -104,6 +105,9 @@ export function createConsultationService({
           providerRoomId: room?.roomId ?? null,
         });
       }
+      // The permanent test call reopens after the doctor ends it.
+      if (appointmentId === DEMO_CALL_APPOINTMENT_ID && (c.status === 'COMPLETED' || c.status === 'EXPIRED'))
+        c = (await repo.transition(c.id, ['COMPLETED', 'EXPIRED'], 'WAITING', now())) ?? c;
       if (c.status === 'COMPLETED' || c.status === 'EXPIRED') throw closed();
       // The video service was changed since this room was made: make a room on the current one.
       if (video && c.provider !== video.name) {

@@ -4,7 +4,7 @@
  * server says it has a key; otherwise the on-device recognizer (speech-input.ts)
  * handles English.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   RecordingPresets,
@@ -15,6 +15,7 @@ import {
 import type { VoiceIntent } from '@telecare/shared';
 import { api } from '@/lib/api';
 import type { MicStatus } from '@/ui';
+import { stopSpeaking } from './speech-api';
 
 export interface Understood {
   transcript: string;
@@ -88,6 +89,9 @@ export function useVoiceTurn(
   const [mic, setMic] = useState<MicStatus>('idle');
   const autoStop = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // Closing the screen silences the receptionist.
+  useEffect(() => () => stopSpeaking(), []);
+
   const finish = useCallback(async () => {
     clearTimeout(autoStop.current);
     setMic('thinking');
@@ -105,6 +109,7 @@ export function useVoiceTurn(
   const press = useCallback(async () => {
     if (mic === 'listening') return void finish();
     if (mic !== 'idle') return;
+    stopSpeaking(); // tapping the mic interrupts the reply (and keeps it out of the recording)
     if (!(await voice.start().catch(() => false)))
       return onProblem('Please allow the microphone to talk to me.');
     setMic('listening');

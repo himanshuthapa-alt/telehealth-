@@ -13,7 +13,11 @@ jest.mock('@/lib/api', () => ({
   api: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) },
 }));
 const mockSpeak = jest.fn((..._a: unknown[]) => Promise.resolve());
-jest.mock('./speech-api', () => ({ speak: (...a: unknown[]) => mockSpeak(...a) }));
+const mockStop = jest.fn();
+jest.mock('./speech-api', () => ({
+  speak: (...a: unknown[]) => mockSpeak(...a),
+  stopSpeaking: () => mockStop(),
+}));
 
 const doctor = (id: string, name: string, languages: string[]): DoctorCard =>
   ({

@@ -11,6 +11,7 @@ export function speechUrl(text: string, lang?: string, asIs = false): string {
 }
 
 let current: AudioPlayer | null = null;
+let generation = 0; // bumped by stopSpeaking, so a clip still downloading never starts after it
 
 /**
  * Speaks `text` aloud through the Chatterbox TTS service. Resolves once playback
@@ -20,11 +21,13 @@ let current: AudioPlayer | null = null;
 export async function speak(text: string, lang?: string, asIs = false): Promise<void> {
   const body = text.trim();
   if (!body) return;
+  const mine = ++generation;
 
   // Confirm the service is reachable first, so an offline TTS surfaces as a clear
   // error instead of a silent no-op. ponytail: double-fetches short clips; fine here.
   const res = await fetch(speechUrl(body, lang, asIs));
   if (!res.ok) throw new Error(`voice unavailable (${res.status})`);
+  if (mine !== generation) return; // stopped (or replaced) while fetching
 
   await setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
   current?.remove();
@@ -33,6 +36,7 @@ export async function speak(text: string, lang?: string, asIs = false): Promise<
 }
 
 export function stopSpeaking(): void {
+  generation += 1;
   current?.remove();
   current = null;
 }

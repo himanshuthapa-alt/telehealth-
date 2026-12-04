@@ -9,7 +9,7 @@ const mockPost = jest.fn();
 jest.mock('@/lib/api', () => ({
   api: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) },
 }));
-jest.mock('./speech-api', () => ({ speak: () => Promise.resolve() }));
+jest.mock('./speech-api', () => ({ speak: () => Promise.resolve(), stopSpeaking: () => {} }));
 
 const item = (
   id: string,

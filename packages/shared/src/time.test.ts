@@ -43,7 +43,7 @@ describe('patientCanCancel', () => {
   });
 });
 
-import { canJoinNow, joinWindow } from './consultation';
+import { DEMO_CALL_APPOINTMENT_ID, canJoinNow, joinWindow } from './consultation';
 
 describe('join window', () => {
   const a = { status: 'BOOKED' as const, startAt: '2030-01-07T05:00:00Z', endAt: '2030-01-07T05:30:00Z' };
@@ -57,6 +57,12 @@ describe('join window', () => {
     expect(canJoinNow(a, new Date('2030-01-07T05:44:59Z'))).toBe(true);
     expect(canJoinNow(a, new Date('2030-01-07T05:45:00Z'))).toBe(false);
     expect(canJoinNow({ ...a, status: 'CANCELLED' }, new Date('2030-01-07T05:00:00Z'))).toBe(false);
+  });
+
+  it('the seeded test call is joinable at any time', () => {
+    const demo = { ...a, id: DEMO_CALL_APPOINTMENT_ID };
+    expect(canJoinNow(demo, new Date('2026-12-04T10:00:00Z'))).toBe(true);
+    expect(canJoinNow({ ...a, id: 'other' }, new Date('2026-12-04T10:00:00Z'))).toBe(false);
   });
 });
 
