@@ -9,6 +9,7 @@ import {
 } from './modules/consultations/video';
 import { loadConfig } from './config/env';
 import { createDatabase } from './platform/db/client';
+import { ensureDemoCall } from './demo-call';
 import { createLogger } from './platform/logger';
 import { createLogResetCodeDelivery } from './modules/auth/reset-code-delivery';
 import pkg from '../package.json' with { type: 'json' };
@@ -28,6 +29,7 @@ const database = createDatabase(config.DATABASE_URL, (err) =>
 try {
   await database.ping();
   logger.info('database connected');
+  if (await ensureDemoCall(database.db)) logger.info('test video call ready (Asha Devi ↔ Dr. Rakesh)');
 } catch (err) {
   // Start anyway: /health reports "degraded" until the database is reachable.
   logger.warn('database not reachable at startup', { error: (err as Error).message });
