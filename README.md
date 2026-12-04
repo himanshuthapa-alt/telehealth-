@@ -3,6 +3,10 @@
 College minor project: a mobile-first telemedicine + e-pharmacy app.
 Journey: **discover → book → consult → prescribe → order → track**.
 
+## 📱 [Download the latest Android app (APK)](https://github.com/himanshuthapa-alt/telehealth-/releases/latest/download/TeleCare.apk)
+
+Open the link on an Android phone, allow "install unknown apps" when asked, and install. New versions install over the old one. All versions: [Releases](https://github.com/himanshuthapa-alt/telehealth-/releases).
+
 **Status:** feature-complete for the minor-project demo (branch `sandbox/minor-project-demo`). The full journey runs: doctors sign up with their medical council registration and are verified by an admin; patients find (real doctors first), book, consult (chat; real video via 100ms with `VIDEO_PROVIDER=hms`), receive a prescription that shows the doctor's qualification and registration number, order it for cash on delivery and track it, while the pharmacy confirms, packs, ships and manages stock. An in-app inbox tells each person what happened. Voice navigation (English/Hindi/Hinglish) helps low-literacy patients. The plan, test matrix, bug log and demo script are in **[docs/MINOR_PROJECT_PLAN.md](docs/MINOR_PROJECT_PLAN.md)**.
 
 | Path              | What                                                         |

@@ -57,7 +57,13 @@ API_URL=https://telecare-api-sz34.onrender.com scripts/build-apk.sh
 
 Signed with our own release key from `~/.telecare-release/keystore.properties` (outside the repo).
 **Back that folder up**: an update installs over the old app only if it is signed with the same key.
-Published for direct download as a GitHub Release (`gh release create`).
+Published for direct download as a GitHub Release. Upload it as **`TeleCare.apk`** (always that name): the README's
+download link points at `releases/latest/download/TeleCare.apk`.
+
+```sh
+cp android/app/build/outputs/apk/release/app-release.apk /tmp/TeleCare.apk
+gh release create v1.x.y /tmp/TeleCare.apk --title "TeleCare+ v1.x.y" --notes "…"
+```
 
 ## Checklist before the viva
 
